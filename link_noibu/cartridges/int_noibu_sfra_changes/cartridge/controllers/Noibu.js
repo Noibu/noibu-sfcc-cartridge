@@ -3,6 +3,21 @@
 var server = require("server");
 var Logger = require("dw/system/Logger").getLogger("noibu", "noibu");
 
+var FALLBACK_PAGE_SIZE = 12;
+
+/**
+ * Upper bound on products returned in collection_viewed / search_submitted payloads:
+ * one page of results, so response time does not grow with catalog size.
+ * Uses the storefront's defaultPageSize, as SFRA's own product search does.
+ */
+function getMaxTrackedProducts() {
+    try {
+        var pageSize = parseInt(require("*/cartridge/config/preferences").defaultPageSize, 10);
+        if (pageSize > 0) return pageSize;
+    } catch (e) { /* storefront has no preferences module */ }
+    return FALLBACK_PAGE_SIZE;
+}
+
 /**
  * Noibu-GetAttributes : Returns session-specific customer, cart, and order data as JSON.
  * This endpoint is intentionally not cached so it always reflects the current session.
@@ -94,16 +109,19 @@ function buildProductSearch(pageType, pageId) {
 
     var category = apiSearch.category;
 
-    // products is a dw.util.Iterator, not a Collection — iterate manually
-    var productIds = [];
+    // products is a dw.util.Iterator, not a Collection — iterate manually.
+    // Stop after one page: building a payload per product is what makes this
+    // endpoint slow, and a category or search can match thousands of products.
+    var maxProducts = getMaxTrackedProducts();
+    var products = [];
     var productsIter = apiSearch.products;
-    while (productsIter.hasNext()) {
-        productIds.push({ productID: productsIter.next().ID });
+    while (productsIter.hasNext() && products.length < maxProducts) {
+        products.push(productsIter.next());
     }
 
     return {
         category: category ? { id: category.ID, name: category.displayName } : null,
-        productIds: productIds
+        products: products
     };
 }
 
