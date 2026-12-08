@@ -84,15 +84,11 @@ module.exports = {
   getCollectionForTracking: function (productSearch) {
     if (!productSearch || !productSearch.category) return null;
 
-    var ProductMgr = require("dw/catalog/ProductMgr");
     var productVariants = [];
-    var productIds = productSearch.productIds;
+    var products = productSearch.products || [];
 
-    for (var i = 0; i < productIds.length; i++) {
-      var product = ProductMgr.getProduct(productIds[i].productID);
-      if (product) {
-        productVariants.push(getProductVariantForTracking(product));
-      }
+    for (var i = 0; i < products.length; i++) {
+      productVariants.push(getProductVariantForTracking(products[i]));
     }
 
     return {
@@ -107,15 +103,11 @@ module.exports = {
   getSearchForTracking: function (productSearch, query) {
     if (!query) return null;
 
-    var ProductMgr = require("dw/catalog/ProductMgr");
     var productVariants = [];
-    var productIds = productSearch ? productSearch.productIds : [];
+    var products = (productSearch && productSearch.products) || [];
 
-    for (var i = 0; i < productIds.length; i++) {
-      var product = ProductMgr.getProduct(productIds[i].productID);
-      if (product) {
-        productVariants.push(getProductVariantForTracking(product));
-      }
+    for (var i = 0; i < products.length; i++) {
+      productVariants.push(getProductVariantForTracking(products[i]));
     }
 
     return {
